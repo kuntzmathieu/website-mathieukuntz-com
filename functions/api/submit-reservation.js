@@ -31,7 +31,16 @@ export async function onRequestPost({ request, env }) {
 
     const meta = session.metadata || {};
     const source = normalizeSource(meta.source);
-    const emailCommande = session.customer_email || session.customer_details?.email || '';
+    let pendingSessions = { list: [] };
+    if (env.NOCODB_TABLE_PENDING) {
+      try {
+        pendingSessions = await nocodbGet(env, env.NOCODB_TABLE_PENDING, {
+          where: `(stripe_session_id,eq,${session_id})`,
+          limit: 1,
+        });
+      } catch (e) { pendingSessions = { list: [] }; }
+    }
+    const emailCommande = pendingSessions.list?.[0]?.email || session.customer_email || session.customer_details?.email || '';
     const codePromo = meta.code_promo || '';
     let billetsDetail;
     try {
@@ -120,11 +129,8 @@ export async function onRequestPost({ request, env }) {
     // Nettoie la table pending_sessions si cette session y était stockée
     if (env.NOCODB_TABLE_PENDING) {
       try {
-        const pending = await nocodbGet(env, env.NOCODB_TABLE_PENDING, {
-          where: `(stripe_session_id,eq,${session_id})`,
-        });
-        if (pending.list && pending.list.length > 0) {
-          for (const p of pending.list) {
+        if (pendingSessions.list && pendingSessions.list.length > 0) {
+          for (const p of pendingSessions.list) {
             await nocodbDelete(env, env.NOCODB_TABLE_PENDING, p.Id);
           }
         }
