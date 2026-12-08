@@ -14,7 +14,7 @@ function flattenParams(params, prefix, value) {
   }
 }
 
-async function stripeRequest(method, path, body, secretKey) {
+async function stripeRequest(method, path, body, secretKey, idempotencyKey) {
   const opts = {
     method,
     headers: {
@@ -22,6 +22,7 @@ async function stripeRequest(method, path, body, secretKey) {
       'Content-Type': 'application/x-www-form-urlencoded',
     },
   };
+  if (idempotencyKey) opts.headers['Idempotency-Key'] = idempotencyKey;
   if (body) {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(body)) {

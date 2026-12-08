@@ -87,6 +87,15 @@ export async function generateTicketPDF(billet) {
     });
   }
 
+  if (billet.type === 'tarif réduit') {
+    page.drawText('Tarif -25 ans au 10/12/2026', {
+      x: 30, y: 505, size: 6, font: font, color: MUTED,
+    });
+    page.drawText('Contrôle d\'âge possible à l\'entrée', {
+      x: 30, y: 496, size: 6, font: font, color: MUTED,
+    });
+  }
+
   // Divider
   page.drawRectangle({
     x: 30, y: 482, width: 220, height: 0.5,
@@ -176,6 +185,12 @@ export async function generateTicketPDF(billet) {
   });
   page.drawText('(numérique ou papier)', {
     x: 30, y: 68, size: 8, font: font, color: MUTED,
+  });
+  page.drawText('Nom et année de naissance', {
+    x: 30, y: 50, size: 6, font: font, color: MUTED,
+  });
+  page.drawText('doivent correspondre au porteur du billet', {
+    x: 30, y: 41, size: 6, font: font, color: MUTED,
   });
 
   return pdf.saveAsBase64({ dataUri: false });

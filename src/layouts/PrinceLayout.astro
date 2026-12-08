@@ -15,7 +15,8 @@ const {
 
 const metaPixelId = import.meta.env.PUBLIC_META_PIXEL_ID;
 const pathname = Astro.url.pathname;
-const trackMeta = !pathname.startsWith('/prince/admin');
+const isPrivatePage = pathname.startsWith('/prince/regularisation');
+const trackMeta = !pathname.startsWith('/prince/admin') && !isPrivatePage;
 const isPrinceLanding = pathname === '/prince' || pathname === '/prince/';
 ---
 
@@ -26,6 +27,7 @@ const isPrinceLanding = pathname === '/prince' || pathname === '/prince/';
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {isPrivatePage && <meta name="robots" content="noindex,nofollow" />}
     <link rel="icon" type="image/png" href="/favicon-prince.png" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

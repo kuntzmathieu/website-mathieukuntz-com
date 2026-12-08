@@ -86,6 +86,12 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
       list.innerHTML = filtered.map((b) => {
         const unpaid = b.paiement_commande === 'à encaisser';
         const unpaidMark = unpaid ? ' <span class="text-red-400 text-xs font-normal">· non réglé</span>' : '';
+        const reg = String(b.note || '').match(/regularisation=([a-z_]+)/i)?.[1]?.toLowerCase() || '';
+        let regBadge = '';
+        if (reg === 'paye') regBadge = '<span class="ml-2 text-xs px-2 py-0.5 rounded-full border border-green-500/30 text-green-400">Différence réglée</span>';
+        else if ((reg === 'accord' || reg === 'maj') && b.type === 'tarif réduit') regBadge = '<span class="ml-2 text-xs px-2 py-0.5 rounded-full border border-[#E8C76A]/30 text-[#E8C76A]">Tarif réduit validé</span>';
+        else if (reg === 'pending') regBadge = '<span class="ml-2 text-xs px-2 py-0.5 rounded-full border border-red-500/30 text-red-400">Paiement en attente</span>';
+        else if (b.type === 'tarif réduit' && Number(b.annee_naissance) <= 2001) regBadge = '<span class="ml-2 text-xs px-2 py-0.5 rounded-full border border-red-500/30 text-red-400">À régulariser</span>';
         const borderColor = b.checkin ? 'border-[#E8C76A]/30 bg-[#E8C76A]/5' : (unpaid ? 'border-red-500/20 bg-red-500/[0.02]' : 'border-white/10 bg-white/[0.02]');
         const actionBtn = b.checkin
           ? `<button type="button" data-undo="${b.numero_billet}" class="px-5 py-3 rounded-full text-xs uppercase tracking-widest font-bold bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-all">Annuler entrée</button>`
@@ -95,7 +101,7 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
           <div>
             <p class="font-mono text-sm ${b.checkin ? 'text-[#E8C76A]' : 'text-[#F2EFEA]'}">${b.numero_billet}${unpaidMark}</p>
             <p class="text-lg font-serif text-[#F2EFEA]">${b.prenom || ''} ${b.nom || ''}</p>
-            <p class="text-sm text-white/50">${b.type || ''} · ${b.prix_paye || 0} CHF · ${b.email_personne || 'sans email'}</p>
+            <p class="text-sm text-white/50">${b.type || ''} · ${b.prix_paye || 0} CHF · ${b.email_personne || 'sans email'}${regBadge}</p>
           </div>
           ${actionBtn}
         </div>`;

@@ -1,5 +1,6 @@
 import { nocodbGet, nocodbPost, jsonResponse, errorResponse } from './_lib.js';
 import { sendMetaEvent, buildUserData } from './_meta.js';
+import { finalizeRegularisation } from './_regularisation.js';
 
 async function verifyStripeSignature(payload, signatureHeader, secret) {
   if (!signatureHeader || !secret) return false;
@@ -44,6 +45,25 @@ export async function onRequestPost({ request, env }) {
       const sessionId = session.id;
       const email = session.customer_email || session.customer_details?.email || '';
       const montant = session.amount_total ? (session.amount_total / 100) : 0;
+
+      if (session.metadata?.type === 'regularisation') {
+        if (session.payment_status !== 'paid') {
+          return jsonResponse({ received: true, skipped: 'regularisation_not_paid' });
+        }
+        const orderIds = String(session.metadata.order_ids || '')
+          .split('-')
+          .map(Number)
+          .filter((id) => Number.isInteger(id) && id > 0);
+        const ticketIds = String(session.metadata.ticket_ids || '')
+          .split(',')
+          .map(Number)
+          .filter((id) => Number.isInteger(id) && id > 0);
+        if (orderIds.length === 0 || ticketIds.length === 0) {
+          return jsonResponse({ received: true, skipped: 'regularisation_metadata_missing' });
+        }
+        const result = await finalizeRegularisation(env, orderIds, ticketIds);
+        return jsonResponse({ received: true, regularisation: result });
+      }
 
       // Vérifie si une commande existe déjà (formulaire déjà rempli)
       const existing = await nocodbGet(env, env.NOCODB_TABLE_COMMANDES, {

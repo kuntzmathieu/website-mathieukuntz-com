@@ -141,6 +141,7 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
           <div>
             <label class="text-xs uppercase tracking-widest text-white/50 block mb-2">Année naissance *</label>
             <input data-annee type="text" required maxlength="4" pattern="[0-9]{4}" class="w-full px-4 py-3 bg-white/[0.02] border border-white/10 rounded-lg text-[#F2EFEA] outline-none focus:border-[#E8C76A]/40 transition-colors" />
+            <p data-age-warning class="hidden mt-2 text-xs text-[#E8C76A] font-light leading-relaxed"></p>
           </div>
           <div>
             <label class="text-xs uppercase tracking-widest text-white/50 block mb-2">Code postal</label>
@@ -160,12 +161,22 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
           </div>
         </div>`;
       tickets.appendChild(wrapper);
+      function updateAgeWarning() {
+        const year = wrapper.querySelector('[data-annee]').value.trim();
+        const type = wrapper.querySelector('[data-type]').value;
+        const warning = wrapper.querySelector('[data-age-warning]');
+        const ineligible = type === 'tarif réduit' && /^\d{4}$/.test(year) && Number(year) <= 2001;
+        warning.textContent = ineligible ? "Tarif réduit réservé aux moins de 25 ans au 10/12/2026. Contrôle possible à l'entrée." : '';
+        warning.classList.toggle('hidden', !ineligible);
+      }
+      wrapper.querySelector('[data-annee]').addEventListener('input', updateAgeWarning);
       wrapper.querySelector('[data-remove]').addEventListener('click', () => {
         wrapper.remove();
         updateTotal();
       });
       wrapper.querySelector('[data-type]').addEventListener('change', (event) => {
         wrapper.querySelector('[data-price]').value = defaultPrice(event.target.value);
+        updateAgeWarning();
         updateTotal();
       });
       wrapper.querySelector('[data-price]').addEventListener('input', updateTotal);
@@ -177,6 +188,10 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
 
     document.getElementById('sale-form').addEventListener('submit', async (event) => {
       event.preventDefault();
+      const ageWarnings = [...tickets.querySelectorAll('[data-age-warning]')].filter((el) => !el.classList.contains('hidden'));
+      if (ageWarnings.length && !window.confirm('Un ou plusieurs billets tarif réduit concernent des personnes de 25 ans ou plus. Continuer quand même ?')) {
+        return;
+      }
       const button = document.getElementById('submit-sale');
       const form = event.target;
       const billets = [...tickets.querySelectorAll('[data-ticket]')].map((node) => ({

@@ -1,0 +1,373 @@
+---
+import PrinceLayout from '../../layouts/PrinceLayout.astro';
+---
+
+<PrinceLayout
+  title="Vos billets · PRINCE | Mathieu Kuntz"
+  description="Vérifiez et régularisez les billets de votre commande pour le spectacle PRINCE."
+>
+  <section class="py-24 px-6 md:px-12 min-h-[80vh] flex items-start justify-center">
+    <div class="max-w-3xl mx-auto w-full">
+      <div id="loading" class="text-center space-y-4 py-20">
+        <div class="w-16 h-16 mx-auto rounded-full border-2 border-[#E8C76A]/30 border-t-[#E8C76A] animate-spin"></div>
+        <p class="text-[#F2EFEA]/60 font-light">Chargement de vos billets...</p>
+      </div>
+
+      <div id="error" class="hidden text-center space-y-4 py-20">
+        <iconify-icon icon="solar:close-circle-linear" class="text-5xl text-red-400"></iconify-icon>
+        <h1 class="text-2xl font-serif text-[#F2EFEA]">Lien introuvable</h1>
+        <p id="error-msg" class="text-[#F2EFEA]/60 font-light"></p>
+        <a href="/prince" class="inline-block px-6 py-3 border border-white/10 rounded-full text-sm text-[#E8C76A] hover:bg-white/5 transition-colors">Retour au spectacle</a>
+      </div>
+
+      <div id="success" class="hidden text-center space-y-4 py-20">
+        <iconify-icon icon="solar:check-circle-linear" class="text-5xl text-[#E8C76A]"></iconify-icon>
+        <h1 class="text-3xl font-serif text-[#F2EFEA]">C'est en ordre.</h1>
+        <p class="text-[#F2EFEA]/70 font-light leading-relaxed max-w-xl mx-auto">
+          Merci ! Vos billets mis à jour arrivent par email dans quelques instants.
+          Pensez à vérifier vos spams si vous ne les voyez pas.
+        </p>
+        <p class="text-sm text-[#F2EFEA]/50 font-light">Une question ? Écrivez à mk@mathieukuntz.org.</p>
+      </div>
+
+      <div id="content" class="hidden space-y-8">
+        <div class="text-center space-y-4">
+          <span class="text-sm uppercase tracking-widest text-[#E8C76A] font-bold">Vos billets</span>
+          <h1 class="text-3xl md:text-5xl font-serif tracking-tight text-[#F2EFEA]">Vérifions ensemble.</h1>
+          <p class="text-base md:text-lg text-[#F2EFEA]/85 font-light leading-relaxed max-w-2xl mx-auto">
+            Votre place est bien réservée, et nous avons hâte de vous retrouver le 10 décembre.
+            Cette petite vérification nous permet de vous garantir une entrée fluide, sans mauvaise surprise le soir venu.
+          </p>
+          <p id="order-info" class="text-sm text-white/50 font-light"></p>
+        </div>
+
+        <div id="canceled" class="hidden rounded-2xl border border-[#E8C76A]/30 bg-[#E8C76A]/5 p-5 text-sm text-[#F2EFEA]/80 font-light">
+          Le paiement a été annulé. Vos billets n'ont pas été modifiés. Vous pouvez réessayer quand vous voulez.
+        </div>
+
+        <div id="tickets" class="space-y-6"></div>
+
+        <div id="summary" class="rounded-2xl bg-white/[0.03] border border-[#E8C76A]/30 p-6 md:p-8 space-y-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-xs uppercase tracking-widest text-white/40">Total à régler</p>
+              <p id="total" class="text-3xl font-serif text-[#E8C76A]">0 CHF</p>
+            </div>
+            <p class="text-xs text-white/40 font-light text-right max-w-[220px]">
+              Aucun frais si la personne a moins de 25 ans, si vous avez déjà régularisé ou si un accord particulier s'applique.
+            </p>
+          </div>
+          <p id="form-error" class="hidden text-sm text-red-400 font-light"></p>
+          <button type="button" id="submit" class="w-full px-10 py-5 bg-[#E8C76A] text-[#0A0A14] font-bold text-sm tracking-widest uppercase rounded-full hover:bg-white hover:scale-[1.01] transition-all duration-300 shadow-xl shadow-[#E8C76A]/20 disabled:opacity-50 disabled:cursor-not-allowed">
+            Enregistrer mes billets
+          </button>
+          <p class="text-xs text-white/35 font-light text-center leading-relaxed">
+            Le tarif réduit est réservé aux moins de 25 ans au 10 décembre 2026. Un contrôle d'âge peut être effectué à l'entrée.
+            En régularisant maintenant, vous évitez toute attente ou surprise le soir du spectacle.
+          </p>
+        </div>
+
+        <p class="text-sm text-white/40 font-light text-center">
+          Besoin d'aide ? Répondez au mail que vous avez reçu ou écrivez à mk@mathieukuntz.org.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const TOKEN = new URLSearchParams(window.location.search).get('token') || '';
+    const REQUEST_ID = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : String(Date.now());
+    const PAID = new URLSearchParams(window.location.search).get('paid') === '1';
+    const CANCELED = new URLSearchParams(window.location.search).get('canceled') === '1';
+    const FULL_PRICE = 29;
+    const CUTOFF_YEAR = 2001;
+
+    let state = { tickets: [], total: 0 };
+
+    function money(value) {
+      return `${Number(value || 0).toFixed(2).replace('.', ',')} CHF`;
+    }
+
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function typeLabel(type) {
+      return {
+        'plein tarif': 'Plein tarif',
+        'tarif réduit': 'Tarif réduit',
+        'invitation': 'Invitation',
+        'custom': 'Tarif spécial',
+      }[type] || type;
+    }
+
+    function statusLabel(t) {
+      if (t.done) {
+        if (t.status === 'paye') return 'Différence réglée';
+        if (t.status === 'accord') return 'Accord particulier confirmé';
+        if (t.status === 'maj') return 'Informations mises à jour';
+        return 'Déjà régularisé';
+      }
+      if (t.status === 'pending') return 'Paiement en attente';
+      if (t.type === 'tarif réduit' && Number(t.annee_naissance) > CUTOFF_YEAR) return 'Tarif réduit valide';
+      if (t.type !== 'tarif réduit') return 'Aucune régularisation nécessaire';
+      return 'À vérifier';
+    }
+
+    function ticketCard(t, index) {
+      const reduced = t.type === 'tarif réduit';
+      const needsChoice = reduced && Number(t.annee_naissance) <= CUTOFF_YEAR;
+      const editable = !t.done;
+      const defaultMode = needsChoice ? 'pay' : 'maj';
+      const badgeClass = t.done
+        ? 'text-[#E8C76A] border-[#E8C76A]/30 bg-[#E8C76A]/5'
+        : needsChoice
+          ? 'text-[#E8C76A] border-[#E8C76A]/30 bg-[#E8C76A]/5'
+          : 'text-white/50 border-white/10 bg-white/[0.02]';
+
+      if (!editable) {
+        return `
+          <div class="rounded-2xl bg-white/[0.02] border border-white/10 p-6 space-y-2">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <p class="text-xs uppercase tracking-widest text-white/40">${esc(t.numero_billet)}</p>
+                <p class="text-lg font-serif text-[#F2EFEA]">${esc(t.prenom)} ${esc(t.nom)}</p>
+              </div>
+              <span class="text-xs px-3 py-1 rounded-full border ${badgeClass}">${esc(statusLabel(t))}</span>
+            </div>
+            <p class="text-sm text-white/50 font-light">${esc(typeLabel(t.type))} · né(e) en ${esc(t.annee_naissance)}</p>
+          </div>`;
+      }
+
+      const options = reduced ? `
+        <div class="space-y-3 pt-2">
+          <p class="text-xs uppercase tracking-widest text-white/40">Situation de la personne</p>
+          <label class="flex items-start gap-3 text-sm text-[#F2EFEA]/80 font-light cursor-pointer">
+            <input type="radio" name="mode-${index}" value="maj" data-mode ${defaultMode === 'maj' ? 'checked' : ''} class="mt-1 accent-[#E8C76A]" />
+            <span>Moins de 25 ans au 10 décembre 2026. Je mets simplement les informations à jour.</span>
+          </label>
+          <label class="flex items-start gap-3 text-sm text-[#F2EFEA]/80 font-light cursor-pointer">
+            <input type="radio" name="mode-${index}" value="pay" data-mode ${defaultMode === 'pay' ? 'checked' : ''} class="mt-1 accent-[#E8C76A]" />
+            <span>25 ans ou plus. Je règle la différence de ${money(t.difference)} pour passer au plein tarif.</span>
+          </label>
+          <label class="flex items-start gap-3 text-sm text-[#F2EFEA]/80 font-light cursor-pointer">
+            <input type="radio" name="mode-${index}" value="accord" data-mode class="mt-1 accent-[#E8C76A]" />
+            <span>J'ai déjà régularisé ou Mathieu m'a donné un accord particulier.</span>
+          </label>
+          <label data-declare-wrap class="hidden items-start gap-3 text-sm text-[#E8C76A] font-light cursor-pointer">
+            <input type="checkbox" data-declare class="mt-1 accent-[#E8C76A]" />
+            <span>Je confirme que cette personne a moins de 25 ans au 10 décembre 2026 (anniversaire après le 10/12).</span>
+          </label>
+        </div>` : `
+        <p class="text-sm text-white/50 font-light pt-2">Aucune régularisation nécessaire. Vous pouvez corriger les informations ci-dessous si besoin.</p>`;
+
+      return `
+        <div class="rounded-2xl bg-white/[0.02] border border-white/10 p-6 space-y-4" data-ticket="${t.id}" data-type="${esc(t.type)}" data-difference="${t.difference}">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <p class="text-xs uppercase tracking-widest text-white/40">${esc(t.numero_billet)}</p>
+              <p class="text-lg font-serif text-[#F2EFEA]">${esc(t.prenom)} ${esc(t.nom)}</p>
+            </div>
+            <span class="text-xs px-3 py-1 rounded-full border ${badgeClass}">${esc(statusLabel(t))}</span>
+          </div>
+          <p class="text-sm text-white/50 font-light">${esc(typeLabel(t.type))} · né(e) en ${esc(t.annee_naissance)}</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs uppercase tracking-widest text-white/50 block mb-1">Prénom *</label>
+              <input type="text" data-prenom value="${esc(t.prenom)}" required class="w-full px-4 py-3 bg-white/[0.02] border border-white/10 rounded-lg text-[#F2EFEA] outline-none focus:border-[#E8C76A]/40 transition-colors" />
+            </div>
+            <div>
+              <label class="text-xs uppercase tracking-widest text-white/50 block mb-1">Nom *</label>
+              <input type="text" data-nom value="${esc(t.nom)}" required class="w-full px-4 py-3 bg-white/[0.02] border border-white/10 rounded-lg text-[#F2EFEA] outline-none focus:border-[#E8C76A]/40 transition-colors" />
+            </div>
+            <div>
+              <label class="text-xs uppercase tracking-widest text-white/50 block mb-1">Année de naissance *</label>
+              <input type="text" data-annee value="${esc(t.annee_naissance)}" required maxlength="4" pattern="[0-9]{4}" class="w-full px-4 py-3 bg-white/[0.02] border border-white/10 rounded-lg text-[#F2EFEA] outline-none focus:border-[#E8C76A]/40 transition-colors" />
+            </div>
+            <div>
+              <label class="text-xs uppercase tracking-widest text-white/50 block mb-1">Email du porteur</label>
+              <input type="email" data-email value="${esc(t.email_personne)}" placeholder="optionnel" class="w-full px-4 py-3 bg-white/[0.02] border border-white/10 rounded-lg text-[#F2EFEA] outline-none focus:border-[#E8C76A]/40 transition-colors" />
+            </div>
+          </div>
+
+          ${options}
+        </div>`;
+    }
+
+    function selectedMode(card) {
+      const checked = card.querySelector('[data-mode]:checked');
+      return checked ? checked.value : 'maj';
+    }
+
+    function updateDeclareVisibility(card) {
+      const wrap = card.querySelector('[data-declare-wrap]');
+      if (!wrap) return;
+      const year = Number(card.querySelector('[data-annee]').value);
+      const majRadio = card.querySelector('[data-mode][value="maj"]');
+      const payRadio = card.querySelector('[data-mode][value="pay"]');
+      const canMaj = year >= 2002 || year === 2001;
+      if (majRadio) {
+        majRadio.disabled = !canMaj;
+        if (!canMaj && majRadio.checked && payRadio) payRadio.checked = true;
+      }
+      const mode = selectedMode(card);
+      const showDeclare = mode === 'maj' && year === 2001;
+      wrap.classList.toggle('hidden', !showDeclare);
+      wrap.style.display = showDeclare ? 'flex' : 'none';
+      updateTotal();
+    }
+
+    function updateTotal() {
+      let total = 0;
+      document.querySelectorAll('[data-ticket]').forEach((card) => {
+        if (selectedMode(card) === 'pay') {
+          total += Number(card.dataset.difference) || 0;
+        }
+      });
+      state.total = Math.round(total * 100) / 100;
+      document.getElementById('total').textContent = money(state.total);
+      document.getElementById('submit').textContent = state.total > 0
+        ? `Payer ${money(state.total)} et régulariser`
+        : 'Enregistrer mes billets';
+    }
+
+    function collect() {
+      const tickets = [];
+      document.querySelectorAll('[data-ticket]').forEach((card) => {
+        const mode = selectedMode(card);
+        const declare = card.querySelector('[data-declare]');
+        tickets.push({
+          id: Number(card.dataset.ticket),
+          type: card.dataset.type,
+          prenom: card.querySelector('[data-prenom]').value.trim(),
+          nom: card.querySelector('[data-nom]').value.trim(),
+          annee_naissance: card.querySelector('[data-annee]').value.trim(),
+          email_personne: card.querySelector('[data-email]').value.trim(),
+          mode,
+          declare_under_25: declare ? declare.checked : false,
+        });
+      });
+      return tickets;
+    }
+
+    function showError(message) {
+      const box = document.getElementById('form-error');
+      box.textContent = message;
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function bindCard(card) {
+      card.querySelectorAll('[data-mode]').forEach((input) => {
+        input.addEventListener('change', () => {
+          updateDeclareVisibility(card);
+          updateTotal();
+        });
+      });
+      card.querySelector('[data-annee]').addEventListener('input', () => {
+        updateDeclareVisibility(card);
+      });
+      updateDeclareVisibility(card);
+    }
+
+    async function load() {
+      if (!TOKEN) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('error').classList.remove('hidden');
+        document.getElementById('error-msg').textContent = 'Ce lien est incomplet. Utilisez le lien reçu par email.';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/regularisation-info?token=${encodeURIComponent(TOKEN)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Lien invalide');
+
+        document.getElementById('loading').classList.add('hidden');
+
+        if (PAID) {
+          document.getElementById('success').classList.remove('hidden');
+          return;
+        }
+
+        if (data.all_done) {
+          document.getElementById('success').classList.remove('hidden');
+          return;
+        }
+
+        document.getElementById('content').classList.remove('hidden');
+        if (CANCELED) document.getElementById('canceled').classList.remove('hidden');
+
+        const email = data.email || (data.orders[0] && data.orders[0].email) || '';
+        document.getElementById('order-info').textContent = email
+          ? `Commande : ${email}`
+          : 'Votre commande';
+
+        state.tickets = data.tickets || [];
+        const container = document.getElementById('tickets');
+        container.innerHTML = state.tickets.map((t, i) => ticketCard(t, i)).join('');
+        container.querySelectorAll('[data-ticket]').forEach(bindCard);
+
+        updateTotal();
+
+        document.getElementById('submit').addEventListener('click', async () => {
+          const errorBox = document.getElementById('form-error');
+          errorBox.classList.add('hidden');
+          const tickets = collect();
+
+          for (const ticket of tickets) {
+            if (!ticket.prenom || !ticket.nom) return showError('Prénom et nom sont obligatoires pour chaque billet.');
+            const year = Number(ticket.annee_naissance);
+            if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear()) {
+              return showError('Vérifiez l\u2019année de naissance de chaque billet.');
+            }
+            if (ticket.type === 'tarif réduit' && ticket.mode === 'maj' && year < 2001) {
+              return showError('Une personne née en 2000 ou avant a 25 ans ou plus. Choisissez de régler la différence ou de confirmer un accord particulier.');
+            }
+            if (ticket.type === 'tarif réduit' && ticket.mode === 'maj' && year === 2001 && !ticket.declare_under_25) {
+              return showError('Pour une personne née en 2001, confirmez que son anniversaire tombe après le 10 décembre, ou choisissez de régler la différence.');
+            }
+          }
+
+          const button = document.getElementById('submit');
+          button.disabled = true;
+          button.textContent = 'Enregistrement...';
+
+          try {
+            const endpoint = state.total > 0 ? '/api/create-regularisation-session' : '/api/regularisation-update';
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ token: TOKEN, tickets, request_id: REQUEST_ID }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erreur');
+
+            if (data.url) {
+              window.location.href = data.url;
+              return;
+            }
+
+            document.getElementById('content').classList.add('hidden');
+            document.getElementById('success').classList.remove('hidden');
+          } catch (err) {
+            button.disabled = false;
+            updateTotal();
+            showError(err.message);
+          }
+        });
+      } catch (err) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('error').classList.remove('hidden');
+        document.getElementById('error-msg').textContent = err.message;
+      }
+    }
+
+    load();
+  </script>
+</PrinceLayout>
