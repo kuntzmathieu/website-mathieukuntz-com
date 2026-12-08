@@ -32,7 +32,7 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
           <p class="text-sm text-[#F2EFEA]/60 font-light leading-relaxed max-w-xl mx-auto">
             Le tarif réduit est réservé aux moins de 25 ans au 10 décembre 2026. Le prénom, le nom et
             l'année de naissance doivent correspondre à la personne qui utilisera le billet. Un contrôle
-            d'âge peut être effectué à l'entrée.
+            est effectué à l'entrée.
           </p>
           <p id="order-info" class="text-base text-white/60 font-light"></p>
         </div>
@@ -144,7 +144,7 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
           if (!/^\d{4}$/.test(year)) return '';
           const y = Number(year);
           if (y > 2001) return '';
-          return "Tarif réduit réservé aux moins de 25 ans au 10 décembre 2026. Si cette personne est née en 2001 ou avant, vérifiez son âge : un contrôle peut être effectué à l'entrée. Si elle a 25 ans ou plus, le billet devra être régularisé (différence de 9 CHF) en écrivant à mk@mathieukuntz.org.";
+          return "Tarif réduit réservé aux moins de 25 ans au 10 décembre 2026. Si cette personne est née en 2001 ou avant, vérifiez son âge : un contrôle est effectué à l'entrée. Si elle a 25 ans ou plus, le billet devra être régularisé (différence de 9 CHF) en écrivant à mk@mathieukuntz.org.";
         }
 
         container.querySelectorAll('[data-annee]').forEach((input) => {
