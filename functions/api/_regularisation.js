@@ -5,7 +5,7 @@ import { sendTicketEmail } from './_email.js';
 const FULL_PRICE = 29;
 const CUTOFF_YEAR = 2001;
 const VALID_MODES = ['maj', 'pay', 'accord'];
-const DONE_STATUSES = ['paye', 'maj', 'accord', 'deja_regule'];
+const DONE_STATUSES = ['paye', 'maj', 'accord'];
 
 function enc(value) {
   return new TextEncoder().encode(value);

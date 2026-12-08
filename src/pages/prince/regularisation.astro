@@ -54,7 +54,7 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
               <p id="total" class="text-3xl font-serif text-[#E8C76A]">0 CHF</p>
             </div>
             <p class="text-xs text-white/40 font-light text-right max-w-[220px]">
-              Aucun frais si la personne a moins de 25 ans, si vous avez déjà régularisé ou si un accord particulier s'applique.
+              Aucun frais si la personne a moins de 25 ans ou si Mathieu a donné un accord particulier (à justifier à l'entrée).
             </p>
           </div>
           <p id="form-error" class="hidden text-sm text-red-400 font-light"></p>
@@ -110,7 +110,7 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
         if (t.status === 'paye') return 'Différence réglée';
         if (t.status === 'accord') return 'Accord particulier confirmé';
         if (t.status === 'maj') return 'Informations mises à jour';
-        return 'Déjà régularisé';
+        return 'Régularisation traitée';
       }
       if (t.status === 'pending') return 'Paiement en attente';
       if (t.type === 'tarif réduit' && Number(t.annee_naissance) > CUTOFF_YEAR) return 'Tarif réduit valide';
@@ -156,7 +156,7 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
           </label>
           <label class="flex items-start gap-3 text-sm text-[#F2EFEA]/80 font-light cursor-pointer">
             <input type="radio" name="mode-${index}" value="accord" data-mode class="mt-1 accent-[#E8C76A]" />
-            <span>J'ai déjà régularisé ou Mathieu m'a donné un accord particulier.</span>
+            <span>Mathieu m'a donné un accord particulier (je pourrai le justifier à l'entrée).</span>
           </label>
           <label data-declare-wrap class="hidden items-start gap-3 text-sm text-[#E8C76A] font-light cursor-pointer">
             <input type="checkbox" data-declare class="mt-1 accent-[#E8C76A]" />
