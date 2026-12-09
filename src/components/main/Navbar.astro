@@ -18,27 +18,32 @@
     </a>
 
     <!-- PRINCE CTA (between logo and menu, desktop only) -->
-    <a href="/prince#reservation" class="hidden lg:flex items-center gap-4 px-8 py-4 rounded-2xl overflow-hidden relative group transition-all duration-300 hover:scale-[1.03] ml-16 mr-auto shadow-lg" style="background-image: url('/teaser-prince-cover.png'); background-size: cover; background-position: center; min-height: 56px;">
-      <div class="absolute inset-0 bg-black/50 group-hover:bg-black/40 transition-colors"></div>
-      <span class="relative text-white font-bold text-lg tracking-wider uppercase">PRINCE</span>
-      <span class="relative text-white/80 text-sm hidden xl:inline">Spectacle immersif sous hypnose</span>
-      <span class="relative bg-[#e8eae4] text-[#1a1a1a] px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap">Réserver ma place</span>
-    </a>
+    <div class="hidden xl:flex items-center gap-3 px-5 py-3 rounded-2xl overflow-hidden relative ml-8 mr-auto shadow-lg" style="background-image: url('/teaser-prince-cover.png'); background-size: cover; background-position: center; min-height: 56px;">
+      <div class="absolute inset-0 bg-black/50"></div>
+      <a href="/prince#reservation" class="relative flex items-center gap-3 group">
+        <span class="text-white font-bold text-lg tracking-wider uppercase">PRINCE</span>
+        <span class="hidden 2xl:inline text-white/80 text-sm">Spectacle immersif sous hypnose</span>
+      </a>
+      <div class="relative flex items-center gap-2">
+        <a href="/prince#reservation" class="bg-[#e8eae4] text-[#1a1a1a] px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap hover:bg-white transition-colors xl:text-sm">Réserver ma place</a>
+        <a href="/prince/feedback/?src=site_banner&detail=home_navbar&entry=home" data-feedback-promo-cta data-detail="home_navbar" class="hidden bg-[#E8C76A] text-[#0A0A14] px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap hover:bg-white transition-colors xl:text-sm">Donner mon avis</a>
+      </div>
+    </div>
 
-    <div class="hidden lg:flex items-center gap-10">
+    <div class="hidden xl:flex items-center gap-10">
       <a href="/#activites" class="text-base text-[#1a1a1a] hover:text-[#5d674f] transition-colors font-normal">Ce que je fais</a>
       <a href="/#qui-je-suis" class="text-base text-[#1a1a1a] hover:text-[#5d674f] transition-colors font-normal">Qui je suis</a>
       <a href="/#contact" class="text-base text-[#1a1a1a] hover:text-[#5d674f] transition-colors font-normal">Contact</a>
       <a href="/#contact" class="bg-[#1a1a1a] text-white px-6 py-3 rounded-full text-base font-normal hover:bg-[#333] transition-colors">Me contacter</a>
     </div>
 
-    <button class="lg:hidden z-50 p-2" id="mobile-menu-btn" aria-label="Toggle Menu">
+    <button class="xl:hidden z-50 p-2" id="mobile-menu-btn" aria-label="Toggle Menu">
       <i data-lucide="menu" class="w-6 h-6 stroke-[1.5]"></i>
     </button>
   </div>
 
   <!-- Mobile dropdown menu -->
-  <div id="mobile-menu" class="lg:hidden absolute top-full left-0 right-0 bg-[#f5f4f0] border-b border-[#dcdacd] shadow-lg origin-top scale-y-0 opacity-0 pointer-events-none transition-all duration-200 z-40">
+  <div id="mobile-menu" class="xl:hidden absolute top-full left-0 right-0 bg-[#f5f4f0] border-b border-[#dcdacd] shadow-lg origin-top scale-y-0 opacity-0 pointer-events-none transition-all duration-200 z-40">
     <div class="px-6 py-6 flex flex-col gap-1">
       <div class="relative overflow-hidden rounded-xl text-white" style="background-image: url('/teaser-prince-cover.png'); background-size: cover; background-position: center;">
         <div class="absolute inset-0 bg-black/50"></div>
