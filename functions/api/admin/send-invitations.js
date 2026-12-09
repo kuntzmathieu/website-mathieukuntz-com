@@ -5,7 +5,7 @@ const INVITATIONS_TABLE = 'm98ogwuxup4lo22';
 const RESEND_API = 'https://api.resend.com/emails';
 
 export async function onRequestPost({ request, env }) {
-  const denied = requireAdmin(request, env);
+  const denied = await requireAdmin(request, env);
   if (denied) return denied;
 
   try {

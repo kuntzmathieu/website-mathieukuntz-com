@@ -4,7 +4,7 @@ import { sendTicketEmail } from '../_email.js';
 import { requireAdmin } from './_auth.js';
 
 export async function onRequestPost({ request, env }) {
-  const denied = requireAdmin(request, env);
+  const denied = await requireAdmin(request, env);
   if (denied) return denied;
 
   try {
