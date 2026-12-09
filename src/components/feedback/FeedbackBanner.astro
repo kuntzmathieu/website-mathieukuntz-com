@@ -6,7 +6,7 @@ export interface Props {
 const { location } = Astro.props;
 const bannerId = `feedback-banner-${location}`;
 const detail = location === 'home' ? 'home_banner' : 'prince_banner';
-const href = `/prince/feedback?src=site_banner&detail=${detail}&entry=${location}`;
+const href = `/prince/feedback/?src=site_banner&detail=${detail}&entry=${location}`;
 const isHome = location === 'home';
 ---
 
