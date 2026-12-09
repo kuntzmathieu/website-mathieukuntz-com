@@ -1,0 +1,156 @@
+---
+export interface Props {
+  location: 'home' | 'prince';
+}
+
+const { location } = Astro.props;
+const bannerId = `feedback-banner-${location}`;
+const detail = location === 'home' ? 'home_banner' : 'prince_banner';
+const href = `/prince/feedback?src=site_banner&detail=${detail}&entry=${location}`;
+const isHome = location === 'home';
+---
+
+{
+  isHome ? (
+    <div
+      id={bannerId}
+      class="hidden fixed bottom-0 left-0 right-0 z-[60] border-t border-[#E8C76A]/40 bg-[#0A0A14] text-[#F2EFEA] shadow-[0_-12px_40px_rgba(0,0,0,0.35)]"
+      data-feedback-banner
+      data-detail={detail}
+    >
+      <div class="mx-auto flex max-w-screen-xl flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between md:px-10 md:py-6">
+        <div class="flex items-start gap-4 pr-8 sm:pr-0">
+          <span class="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E8C76A] text-[#0A0A14]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-6 w-6" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3.75h6m-8.25 7.5h10.5a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 15.75 4.5H8.25A2.25 2.25 0 0 0 6 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Z" />
+            </svg>
+          </span>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#E8C76A]">Votre avis compte</p>
+            <p class="mt-1 text-lg font-semibold leading-snug md:text-xl">Vous étiez au spectacle PRINCE&nbsp;?</p>
+            <p class="mt-1 max-w-xl text-sm font-light leading-relaxed text-[#F2EFEA]/75 md:text-base">
+              Prenez 3 minutes pour me dire ce qui est resté. Chaque retour m'aide à faire grandir le spectacle.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <a
+            href={href}
+            data-feedback-cta
+            class="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#E8C76A] px-7 py-4 text-sm font-bold uppercase tracking-widest text-[#0A0A14] transition-all duration-300 hover:scale-[1.03] hover:bg-white sm:flex-none md:text-base"
+          >
+            Donner mon avis
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+            </svg>
+          </a>
+        </div>
+      </div>
+      <button
+        type="button"
+        data-feedback-close
+        aria-label="Fermer le bandeau feedback"
+        class="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-[#F2EFEA]/50 transition-colors hover:bg-white/10 hover:text-white"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  ) : (
+    <section
+      id={bannerId}
+      class="hidden relative z-30 w-full border-y border-[#E8C76A]/25 bg-gradient-to-r from-[#171129] via-[#241a3d] to-[#171129] px-6 py-7 md:px-12 md:py-9"
+      data-feedback-banner
+      data-detail={detail}
+    >
+      <div class="mx-auto flex max-w-6xl flex-col items-center gap-5 text-center md:flex-row md:justify-between md:text-left">
+        <div class="space-y-1.5">
+          <p class="text-xs font-bold uppercase tracking-[0.24em] text-[#E8C76A]">Votre avis compte</p>
+          <h2 class="font-serif text-2xl leading-tight text-[#F2EFEA] md:text-3xl">Votre avis sur PRINCE</h2>
+          <p class="max-w-2xl text-sm font-light leading-relaxed text-[#F2EFEA]/75 md:text-base">
+            Prenez 3 minutes pour me dire ce qui est resté. Chaque retour m'aide à faire grandir le spectacle.
+          </p>
+        </div>
+        <a
+          href={href}
+          data-feedback-cta
+          class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#E8C76A] px-8 py-4 text-sm font-bold uppercase tracking-widest text-[#0A0A14] shadow-xl shadow-[#E8C76A]/10 transition-all duration-300 hover:scale-[1.03] hover:bg-white md:px-10 md:py-5 md:text-base"
+        >
+          Donner mon avis
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+          </svg>
+        </a>
+      </div>
+    </section>
+  )
+}
+
+<script is:inline define:vars={{ bannerId, location, detail }}>
+  (function () {
+    const LIVE_AT = Date.parse('2026-12-10T17:00:00+01:00');
+    const banner = document.getElementById(bannerId);
+    if (!banner) return;
+    const closeKey = 'feedback_banner_dismissed_' + location;
+
+    function isDismissed() {
+      try { return sessionStorage.getItem(closeKey) === '1'; } catch (e) { return false; }
+    }
+
+    function refresh() {
+      if (Date.now() >= LIVE_AT && !isDismissed()) {
+        banner.classList.remove('hidden');
+      } else if (isDismissed()) {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function rememberContext() {
+      try {
+        localStorage.setItem('feedback_src', 'site_banner');
+        localStorage.setItem('feedback_detail', detail);
+        localStorage.setItem('feedback_entry', location);
+        localStorage.setItem('feedback_referrer', document.referrer || '');
+        document.cookie = 'feedback_src=site_banner; path=/; max-age=' + (90 * 24 * 60 * 60) + '; SameSite=Lax';
+      } catch (e) {}
+    }
+
+    function trackClick() {
+      rememberContext();
+      try {
+        const payload = JSON.stringify({
+          source: 'site_banner',
+          detail: detail,
+          path: window.location.pathname,
+          target: '/prince/feedback',
+          referrer: document.referrer || ''
+        });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/track-feedback-click', new Blob([payload], { type: 'application/json' }));
+          return;
+        }
+        fetch('/api/track-feedback-click', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    refresh();
+    setInterval(refresh, 30000);
+
+    const cta = banner.querySelector('[data-feedback-cta]');
+    if (cta) cta.addEventListener('click', trackClick);
+
+    const close = banner.querySelector('[data-feedback-close]');
+    if (close) {
+      close.addEventListener('click', function () {
+        banner.classList.add('hidden');
+        try { sessionStorage.setItem(closeKey, '1'); } catch (e) {}
+      });
+    }
+  })();
+</script>

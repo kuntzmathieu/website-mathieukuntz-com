@@ -13,6 +13,7 @@ import Inscription from '../components/prince/Inscription.astro';
 import FinalCTA from '../components/prince/FinalCTA.astro';
 import Footer from '../components/prince/Footer.astro';
 import MobileCTABar from '../components/prince/MobileCTABar.astro';
+import FeedbackBanner from '../components/feedback/FeedbackBanner.astro';
 ---
 
 <PrinceLayout
@@ -20,6 +21,7 @@ import MobileCTABar from '../components/prince/MobileCTABar.astro';
   description="PRINCE à la Salle Centrale de la Madeleine à Genève le jeudi 10 décembre 2026 à 20h00. Spectacle immersif sous hypnose, musique live. Billets 29 CHF et 20 CHF."
 >
   <Navbar />
+  <FeedbackBanner location="prince" />
   <Hero />
   <Experience />
   <Deroule />

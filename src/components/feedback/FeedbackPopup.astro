@@ -1,0 +1,120 @@
+---
+const href = '/prince/feedback?src=site_popup&detail=home_popup&entry=home';
+---
+
+<div
+  id="feedback-popup"
+  class="hidden fixed inset-0 z-[80] items-center justify-center bg-[#05050C]/75 p-4 backdrop-blur-sm"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="feedback-popup-title"
+  data-feedback-popup
+>
+  <div class="relative w-full max-w-lg overflow-hidden rounded-3xl border border-[#E8C76A]/30 bg-[#0A0A14] p-7 text-[#F2EFEA] shadow-2xl shadow-black/50 md:p-10">
+    <div class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#E8C76A]/10 blur-3xl"></div>
+    <button
+      type="button"
+      data-feedback-popup-close
+      aria-label="Fermer"
+      class="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-[#F2EFEA]/50 transition-colors hover:bg-white/10 hover:text-white"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+      </svg>
+    </button>
+
+    <p class="text-xs font-bold uppercase tracking-[0.24em] text-[#E8C76A]">Votre avis compte</p>
+    <h2 id="feedback-popup-title" class="mt-3 font-serif text-3xl leading-tight text-[#F2EFEA] md:text-4xl">
+      Vous étiez au spectacle PRINCE&nbsp;?
+    </h2>
+    <p class="mt-4 text-base font-light leading-relaxed text-[#F2EFEA]/80">
+      Prenez 3 minutes pour me dire ce qui est resté&nbsp;: une image, une émotion, un moment, une idée.
+      Chaque retour m'aide à faire grandir le spectacle.
+    </p>
+
+    <a
+      href={href}
+      data-feedback-popup-cta
+      class="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#E8C76A] px-7 py-4 text-sm font-bold uppercase tracking-widest text-[#0A0A14] transition-all duration-300 hover:scale-[1.02] hover:bg-white md:text-base"
+    >
+      Donner mon avis en 3 minutes
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+      </svg>
+    </a>
+    <button type="button" data-feedback-popup-later class="mt-4 w-full text-center text-xs font-light text-[#F2EFEA]/45 underline-offset-4 hover:text-[#F2EFEA]/70 hover:underline">
+      Plus tard
+    </button>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    const LIVE_AT = Date.parse('2026-12-10T17:00:00+01:00');
+    const popup = document.getElementById('feedback-popup');
+    if (!popup) return;
+    const DISMISS_KEY = 'feedback_popup_dismissed';
+    let shown = false;
+
+    function dismissed() {
+      try { return sessionStorage.getItem(DISMISS_KEY) === '1'; } catch (e) { return false; }
+    }
+
+    function open() {
+      if (shown || dismissed()) return;
+      shown = true;
+      popup.classList.remove('hidden');
+      popup.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function close() {
+      popup.classList.add('hidden');
+      popup.classList.remove('flex');
+      document.body.style.overflow = '';
+      try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch (e) {}
+    }
+
+    if (Date.now() >= LIVE_AT && !dismissed()) {
+      setTimeout(open, 1400);
+    }
+
+    const closeBtn = popup.querySelector('[data-feedback-popup-close]');
+    const laterBtn = popup.querySelector('[data-feedback-popup-later]');
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    if (laterBtn) laterBtn.addEventListener('click', close);
+    popup.addEventListener('click', function (event) {
+      if (event.target === popup) close();
+    });
+
+    const cta = popup.querySelector('[data-feedback-popup-cta]');
+    if (cta) {
+      cta.addEventListener('click', function () {
+        try {
+          localStorage.setItem('feedback_src', 'site_popup');
+          localStorage.setItem('feedback_detail', 'home_popup');
+          localStorage.setItem('feedback_entry', 'home');
+          localStorage.setItem('feedback_referrer', document.referrer || '');
+          document.cookie = 'feedback_src=site_popup; path=/; max-age=' + (90 * 24 * 60 * 60) + '; SameSite=Lax';
+          const payload = JSON.stringify({
+            source: 'site_popup',
+            detail: 'home_popup',
+            path: location.pathname,
+            target: '/prince/feedback',
+            referrer: document.referrer || ''
+          });
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon('/api/track-feedback-click', new Blob([payload], { type: 'application/json' }));
+          } else {
+            fetch('/api/track-feedback-click', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: payload,
+              keepalive: true
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      });
+    }
+  })();
+</script>

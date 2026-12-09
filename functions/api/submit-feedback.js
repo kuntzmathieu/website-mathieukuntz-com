@@ -54,8 +54,11 @@ export async function onRequestPost({ request, env }) {
       return errorResponse('Email manquant ou invalide (Q17)', 400);
     }
 
-    const filterAutre = (arr) => (arr || []).filter(v => v !== 'Autre');
+    const filterAutre = (arr) => (Array.isArray(arr) ? arr : []).filter(v => v !== 'Autre');
     const noteEquilibre = parseInt(grille.equilibre, 10);
+    const allowedSources = new Set(['email', 'flash', 'site_banner', 'site_popup', 'site_direct', 'qr_site']);
+    const source = String(body.source_soumission || '').toLowerCase();
+    const truncate = (value, max) => String(value || '').trim().slice(0, max);
 
     const record = {
       date_reponse: new Date().toISOString(),
@@ -71,29 +74,36 @@ export async function onRequestPost({ request, env }) {
       note_rythme: parseInt(grille.rythme, 10),
       note_profondeur: parseInt(grille.profondeur, 10),
       note_equilibre: Number.isNaN(noteEquilibre) ? null : noteEquilibre,
-      emotions: filterAutre(body.emotions).join(','),
+      emotions: filterAutre(body.emotions),
       emotions_autre: (body.emotions_autre || '').trim(),
       moment_decrochage: (body.moment_decrochage || '').trim(),
       rythme: body.rythme,
       prix_percu: body.prix_percu,
       nps_recommander: npsRecommander,
       nps_revenir: npsRevenir,
-      decouverte: filterAutre(body.decouverte).join(','),
+      decouverte: filterAutre(body.decouverte),
       decouverte_autre: (body.decouverte_autre || '').trim(),
-      motivation: filterAutre(body.motivation).join(','),
+      motivation: filterAutre(body.motivation),
       motivation_autre: (body.motivation_autre || '').trim(),
       description_ami: descriptionAmi,
-      interets: filterAutre(body.interets).join(','),
+      interets: filterAutre(body.interets),
       interets_autre: (body.interets_autre || '').trim(),
       amelioration: (body.amelioration || '').trim(),
       nom_contact: (body.nom_contact || '').trim(),
       prenom_contact: (body.prenom_contact || '').trim(),
       email_contact: emailContact,
       optin_newsletter: body.optin_newsletter !== false,
-      source_soumission: body.source_soumission || 'qr_site',
+      source_soumission: allowedSources.has(source) ? source : 'site_direct',
+      source_detail: truncate(body.source_detail, 100),
+      page_entree: truncate(body.page_entree, 300),
+      referrer: truncate(body.referrer, 500),
+      utm_source: truncate(body.utm_source, 100),
+      utm_medium: truncate(body.utm_medium, 100),
+      utm_campaign: truncate(body.utm_campaign, 100),
+      visitor_id: truncate(body.visitor_id, 100),
     };
 
-    const tableId = env.NOCODB_TABLE_FEEDBACK || 'maqhxftt2wssimc';
+    const tableId = env.NOCODB_TABLE_FEEDBACK || 'mdznn0nwdx9qbyv';
     await nocodbPost(env, tableId, record);
 
     return jsonResponse({ success: true });

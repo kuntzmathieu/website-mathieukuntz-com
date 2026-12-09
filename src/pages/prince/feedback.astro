@@ -496,7 +496,45 @@ const npsScales = [
 </style>
 
 <script is:inline>
-  const SOURCE = new URLSearchParams(window.location.search).get('from') === 'email' ? 'email' : 'qr_site';
+  const params = new URLSearchParams(window.location.search);
+  const SOURCES = ['email', 'flash', 'site_banner', 'site_popup', 'site_direct', 'qr_site'];
+  const aliases = { mail: 'email', email: 'email', flash: 'flash', affiche: 'flash', qr: 'flash' };
+  const readCookie = (name) => {
+    const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : '';
+  };
+  const stored = (key) => { try { return localStorage.getItem(key) || ''; } catch (e) { return ''; } };
+  const remember = (key, value) => { try { if (value) localStorage.setItem(key, value); } catch (e) {} };
+
+  const rawSource = (params.get('src') || params.get('from') || '').toLowerCase();
+  const hasUrlSource = Boolean(rawSource);
+  let SOURCE = aliases[rawSource] || (SOURCES.includes(rawSource) ? rawSource : '');
+  if (!SOURCE) SOURCE = stored('feedback_src') || readCookie('feedback_src');
+  if (!SOURCES.includes(SOURCE)) SOURCE = 'site_direct';
+
+  const DETAIL = (params.get('detail') || (hasUrlSource ? '' : stored('feedback_detail')) || '').slice(0, 100);
+  const ENTRY = (params.get('entry') || stored('feedback_entry') || document.referrer || '').slice(0, 300);
+  const REFERRER = (hasUrlSource ? document.referrer : (stored('feedback_referrer') || document.referrer) || '').slice(0, 500);
+  remember('feedback_src', SOURCE);
+  remember('feedback_detail', DETAIL);
+  remember('feedback_entry', ENTRY);
+  remember('feedback_referrer', REFERRER);
+  try {
+    if (hasUrlSource && !DETAIL) localStorage.removeItem('feedback_detail');
+    if (hasUrlSource && !ENTRY) localStorage.removeItem('feedback_entry');
+  } catch (e) {}
+
+  let visitorId = stored('feedback_visitor');
+  if (!visitorId) {
+    visitorId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    remember('feedback_visitor', visitorId);
+  }
+
+  const prefilledEmail = (params.get('email') || '').trim();
+  if (prefilledEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(prefilledEmail)) {
+    const emailInput = document.querySelector('input[name="email_contact"]');
+    if (emailInput && !emailInput.value) emailInput.value = prefilledEmail;
+  }
 
   // Q1 stars
   const stars = document.querySelectorAll('.star-btn');
@@ -580,6 +618,13 @@ const npsScales = [
       email_contact: getText('email_contact'),
       optin_newsletter: form.querySelector('input[name="optin_newsletter"]').checked,
       source_soumission: SOURCE,
+      source_detail: DETAIL,
+      page_entree: ENTRY,
+      referrer: REFERRER,
+      utm_source: (params.get('utm_source') || '').slice(0, 100),
+      utm_medium: (params.get('utm_medium') || '').slice(0, 100),
+      utm_campaign: (params.get('utm_campaign') || '').slice(0, 100),
+      visitor_id: visitorId,
     };
 
     try {

@@ -6,6 +6,8 @@ import Activites from '../components/main/Activites.astro';
 import QuiJeSuis from '../components/main/QuiJeSuis.astro';
 import Contact from '../components/main/Contact.astro';
 import Footer from '../components/main/Footer.astro';
+import FeedbackBanner from '../components/feedback/FeedbackBanner.astro';
+import FeedbackPopup from '../components/feedback/FeedbackPopup.astro';
 
 // Sections template archivées (non importées dans index.astro, conservées pour réutilisation future) :
 // DiscoverFlow.astro, Schedule.astro, Features.astro, Teachers.astro, Pricing.astro, Gallery.astro
@@ -16,6 +18,8 @@ import Footer from '../components/main/Footer.astro';
   description="Spectacle, thérapie, stages, enseignement. Multi-potentiel au service du votre."
 >
   <Navbar />
+  <FeedbackBanner location="home" />
+  <FeedbackPopup />
   <main class="pt-40">
     <Hero />
     <Activites />
