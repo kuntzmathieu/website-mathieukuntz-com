@@ -51,12 +51,14 @@ const href = '/prince/feedback/?src=site_popup&detail=home_popup&entry=home';
 <script is:inline>
   (function () {
     const LIVE_AT = Date.parse('2026-12-10T17:00:00+01:00');
+    const PREVIEW = new URLSearchParams(window.location.search).get('feedback_preview') === '1';
     const popup = document.getElementById('feedback-popup');
     if (!popup) return;
     const DISMISS_KEY = 'feedback_popup_dismissed';
     let shown = false;
 
     function dismissed() {
+      if (PREVIEW) return false;
       try { return sessionStorage.getItem(DISMISS_KEY) === '1'; } catch (e) { return false; }
     }
 
@@ -75,7 +77,9 @@ const href = '/prince/feedback/?src=site_popup&detail=home_popup&entry=home';
       try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch (e) {}
     }
 
-    if (Date.now() >= LIVE_AT) {
+    if (PREVIEW) {
+      setTimeout(open, 800);
+    } else if (Date.now() >= LIVE_AT) {
       setTimeout(open, 1400);
     } else {
       const timer = setInterval(function () {

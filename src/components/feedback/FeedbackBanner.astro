@@ -90,16 +90,18 @@ const isHome = location === 'home';
 <script is:inline define:vars={{ bannerId, location, detail }}>
   (function () {
     const LIVE_AT = Date.parse('2026-12-10T17:00:00+01:00');
+    const PREVIEW = new URLSearchParams(window.location.search).get('feedback_preview') === '1';
     const banner = document.getElementById(bannerId);
     if (!banner) return;
     const closeKey = 'feedback_banner_dismissed_' + location;
 
     function isDismissed() {
+      if (PREVIEW) return false;
       try { return sessionStorage.getItem(closeKey) === '1'; } catch (e) { return false; }
     }
 
     function refresh() {
-      if (Date.now() >= LIVE_AT && !isDismissed()) {
+      if ((PREVIEW || Date.now() >= LIVE_AT) && !isDismissed()) {
         banner.classList.remove('hidden');
       } else if (isDismissed()) {
         banner.classList.add('hidden');
