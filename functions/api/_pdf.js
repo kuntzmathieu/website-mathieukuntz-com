@@ -9,9 +9,12 @@ const LINE = rgb(0.8, 0.8, 0.8);
 export async function generateTicketPDF(billet) {
   const prixPaye = Number(billet.prix_paye) || 0;
   const prixAvant = Number(billet.prix_avant) || 0;
-  const typeLabel = billet.type === 'tarif réduit'
-    ? 'TARIF RÉDUIT (-25 ANS)'
-    : String(billet.type || '').toUpperCase();
+  const isDegriffe = billet.type === 'dégriffé';
+  const typeLabel = isDegriffe
+    ? 'DÉGRIFFÉ'
+    : billet.type === 'tarif réduit'
+      ? 'TARIF RÉDUIT (-25 ANS)'
+      : String(billet.type || '').toUpperCase();
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([280, 740]); // Portrait, format billet
   const font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -58,7 +61,10 @@ export async function generateTicketPDF(billet) {
     x: 30, y: 537, size: 8, font: font, color: MUTED,
   });
   page.drawText(typeLabel, {
-    x: 30, y: 522, size: 9, font: font, color: DARK,
+    x: 30, y: isDegriffe ? 512 : 522,
+    size: isDegriffe ? 18 : 9,
+    font: isDegriffe ? fontBold : font,
+    color: isDegriffe ? GOLD : DARK,
   });
 
   // Price
@@ -96,9 +102,18 @@ export async function generateTicketPDF(billet) {
     });
   }
 
+  if (isDegriffe) {
+    page.drawText('Place confort / visibilité moindre', {
+      x: 30, y: 493, size: 7, font: fontBold, color: DARK,
+    });
+    page.drawText('Placement indiqué à l\'entrée', {
+      x: 30, y: 483, size: 7, font: font, color: MUTED,
+    });
+  }
+
   // Divider
   page.drawRectangle({
-    x: 30, y: 482, width: 220, height: 0.5,
+    x: 30, y: isDegriffe ? 472 : 482, width: 220, height: 0.5,
     color: LINE,
   });
 

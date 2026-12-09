@@ -25,6 +25,7 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
           <p class="text-xs uppercase tracking-widest text-white/40">Total billets</p>
           <p id="stat-total" class="text-3xl font-serif text-[#F2EFEA]">0</p>
           <p class="text-xs text-red-400 font-light mt-1">Dont non réglé : <span id="stat-unpaid" class="font-bold">0</span></p>
+          <p class="text-xs text-[#E8C76A] font-light mt-1">Dont dégriffés : <span id="stat-degriffe" class="font-bold">0</span></p>
         </div>
         <div class="p-5 rounded-2xl bg-white/[0.03] border border-white/10">
           <p class="text-xs uppercase tracking-widest text-white/40">Entrés</p>
@@ -74,11 +75,13 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
       document.getElementById('stat-pending').textContent = billets.filter(b => !Boolean(b.checkin)).length;
       const unpaidEl = document.getElementById('stat-unpaid');
       if (unpaidEl) unpaidEl.textContent = billets.filter(b => b.paiement_commande === 'à encaisser').length;
+      const degriffeEl = document.getElementById('stat-degriffe');
+      if (degriffeEl) degriffeEl.textContent = billets.filter(b => b.type === 'dégriffé').length;
     }
 
     function renderList() {
       const q = normalize(searchInput.value);
-      const filtered = billets.filter((b) => normalize(`${b.numero_billet} ${b.prenom} ${b.nom} ${b.type}`).includes(q));
+      const filtered = billets.filter((b) => normalize(`${b.numero_billet} ${b.prenom} ${b.nom} ${b.type} ${b.note || ''}`).includes(q));
       if (filtered.length === 0) {
         list.innerHTML = '<p class="text-white/40 font-light">Aucun billet trouvé.</p>';
         return;
@@ -86,22 +89,31 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
       list.innerHTML = filtered.map((b) => {
         const unpaid = b.paiement_commande === 'à encaisser';
         const unpaidMark = unpaid ? ' <span class="text-red-400 text-xs font-normal">· non réglé</span>' : '';
+        const isDegriffe = b.type === 'dégriffé';
+        const displayType = isDegriffe ? 'dégriffé' : (b.type || '');
+        const degriffeBadge = isDegriffe
+          ? '<span class="ml-2 inline-flex items-center rounded-md bg-[#E8C76A] px-2.5 py-1 text-xs font-extrabold uppercase tracking-widest text-[#0A0A14]">Dégriffé</span>'
+          : '';
+        const degriffeLine = isDegriffe
+          ? '<p class="text-xs text-[#E8C76A] font-semibold mt-1">Confort/visibilité moindre · orienter à l\'entrée</p>'
+          : '';
         const reg = String(b.note || '').match(/regularisation=([a-z_]+)/i)?.[1]?.toLowerCase() || '';
         let regBadge = '';
         if (reg === 'paye') regBadge = '<span class="ml-2 text-xs px-2 py-0.5 rounded-full border border-green-500/30 text-green-400">Différence réglée</span>';
         else if ((reg === 'accord' || reg === 'maj') && b.type === 'tarif réduit') regBadge = '<span class="ml-2 text-xs px-2 py-0.5 rounded-full border border-[#E8C76A]/30 text-[#E8C76A]">Tarif réduit validé</span>';
         else if (reg === 'pending') regBadge = '<span class="ml-2 text-xs px-2 py-0.5 rounded-full border border-red-500/30 text-red-400">Paiement en attente</span>';
-        else if (b.type === 'tarif réduit' && Number(b.annee_naissance) <= 2001) regBadge = '<span class="ml-2 text-xs px-2 py-0.5 rounded-full border border-red-500/30 text-red-400">À régulariser</span>';
-        const borderColor = b.checkin ? 'border-[#E8C76A]/30 bg-[#E8C76A]/5' : (unpaid ? 'border-red-500/20 bg-red-500/[0.02]' : 'border-white/10 bg-white/[0.02]');
+        else if (!isDegriffe && b.type === 'tarif réduit' && Number(b.annee_naissance) <= 2001) regBadge = '<span class="ml-2 text-xs px-2 py-0.5 rounded-full border border-red-500/30 text-red-400">À régulariser</span>';
+        const borderColor = b.checkin ? 'border-[#E8C76A]/30 bg-[#E8C76A]/5' : (unpaid ? 'border-red-500/20 bg-red-500/[0.02]' : (isDegriffe ? 'border-[#E8C76A]/40 bg-[#E8C76A]/[0.03]' : 'border-white/10 bg-white/[0.02]'));
         const actionBtn = b.checkin
           ? `<button type="button" data-undo="${b.numero_billet}" class="px-5 py-3 rounded-full text-xs uppercase tracking-widest font-bold bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-all">Annuler entrée</button>`
           : `<button type="button" data-checkin="${b.numero_billet}" class="px-5 py-3 rounded-full text-xs uppercase tracking-widest font-bold bg-[#E8C76A] text-[#0A0A14] hover:bg-white transition-all">Valider entrée</button>`;
         return `
         <div class="p-4 rounded-xl border ${borderColor} flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p class="font-mono text-sm ${b.checkin ? 'text-[#E8C76A]' : 'text-[#F2EFEA]'}">${b.numero_billet}${unpaidMark}</p>
+            <p class="font-mono text-sm ${b.checkin ? 'text-[#E8C76A]' : 'text-[#F2EFEA]'}">${b.numero_billet}${unpaidMark}${degriffeBadge}</p>
             <p class="text-lg font-serif text-[#F2EFEA]">${b.prenom || ''} ${b.nom || ''}</p>
-            <p class="text-sm text-white/50">${b.type || ''} · ${b.prix_paye || 0} CHF · ${b.email_personne || 'sans email'}${regBadge}</p>
+            <p class="text-sm text-white/50">${displayType} · ${b.prix_paye || 0} CHF · ${b.email_personne || 'sans email'}${regBadge}</p>
+            ${degriffeLine}
           </div>
           ${actionBtn}
         </div>`;
@@ -144,8 +156,11 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Erreur');
+        const isDegriffe = data.billet.type === 'dégriffé';
         message.className = data.already_checked ? 'text-sm text-orange-300' : 'text-sm text-[#E8C76A]';
-        message.textContent = data.already_checked ? 'Billet déjà validé.' : `Entrée validée : ${data.billet.prenom || ''} ${data.billet.nom || ''}`;
+        message.textContent = data.already_checked
+          ? 'Billet déjà validé.'
+          : `Entrée validée : ${data.billet.prenom || ''} ${data.billet.nom || ''}${isDegriffe ? ' : DÉGRIFFÉ, orienter vers les places confort/visibilité moindre' : ''}`;
         await loadBillets();
       } catch (err) {
         message.className = 'text-sm text-red-400';

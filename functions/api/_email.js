@@ -5,8 +5,16 @@ const RESEND_API = 'https://api.resend.com/emails';
 export async function sendTicketEmail(env, toEmail, billet, pdfBase64) {
   const prixPaye = Number(billet.prix_paye);
   const prixFormate = Number.isFinite(prixPaye) ? prixPaye.toFixed(2).replace('.', ',') : '0,00';
+  const isDegriffe = billet.type === 'dégriffé';
+  const typeAffiche = isDegriffe ? 'Dégriffé' : billet.type;
   const tarifReduitNote = billet.type === 'tarif réduit'
     ? `<p style="color:#E8C76A;font-size:12px;margin:8px 0 0 0;line-height:1.6;">Tarif réduit : moins de 25 ans au 10 décembre 2026. Le nom et l'année de naissance doivent correspondre à la personne qui utilise le billet. Contrôle d'âge possible à l'entrée.</p>`
+    : '';
+  const degriffeNote = isDegriffe
+    ? `<div style="background:rgba(232,199,106,0.12);border:1px solid rgba(232,199,106,0.5);border-radius:12px;padding:16px;margin:0 0 24px 0;">
+        <p style="color:#E8C76A;font-size:13px;font-weight:700;letter-spacing:2px;margin:0 0 6px 0;">DÉGRIFFÉ</p>
+        <p style="color:#F2EFEA;font-size:13px;line-height:1.6;margin:0;">Place à confort ou visibilité moindre. Le placement vous sera indiqué à l'entrée par l'équipe.</p>
+      </div>`
     : '';
   const html = `
 <!DOCTYPE html>
@@ -33,11 +41,13 @@ export async function sendTicketEmail(env, toEmail, billet, pdfBase64) {
         <strong>Un guide du spectateur est joint à cet email.</strong> Lisez-le attentivement avant le spectacle : il contient tout ce qu'il faut savoir pour profiter au mieux de l'expérience.
       </p>
 
+      ${degriffeNote}
+
       <div style="background:rgba(0,0,0,0.3);border-radius:12px;padding:20px;margin-bottom:24px;">
         <p style="color:#E8C76A;font-size:11px;letter-spacing:2px;margin:0 0 8px 0;">NUMÉRO DE BILLET</p>
         <p style="color:#F2EFEA;font-size:18px;font-weight:700;margin:0 0 16px 0;font-family:monospace;">${billet.numero_billet}</p>
         <p style="color:#F2EFEA;font-size:14px;margin:0 0 4px 0;">${billet.prenom} ${billet.nom}</p>
-        <p style="color:#F2EFEA;font-size:13px;opacity:0.6;margin:0;">${billet.type} · ${prixFormate} CHF</p>
+        <p style="color:#F2EFEA;font-size:13px;opacity:0.6;margin:0;">${typeAffiche} · ${prixFormate} CHF</p>
         ${billet.type === 'invitation' ? '<p style="color:#E8C76A;font-size:12px;margin:8px 0 0 0;">Billet nominatif, non transférable.</p>' : ''}
         ${tarifReduitNote}
       </div>

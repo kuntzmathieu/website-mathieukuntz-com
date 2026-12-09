@@ -29,10 +29,13 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
           <p class="text-sm text-[#E8C76A]/80 font-light leading-relaxed max-w-xl mx-auto">
             Chaque billet sera envoyé individuellement à l'adresse email indiquée pour chaque participant. Pensez à vérifier vos spams si vous ne recevez pas votre billet.
           </p>
-          <p class="text-sm text-[#F2EFEA]/60 font-light leading-relaxed max-w-xl mx-auto">
+          <p id="reduit-note" class="hidden text-sm text-[#F2EFEA]/60 font-light leading-relaxed max-w-xl mx-auto">
             Le tarif réduit est réservé aux moins de 25 ans au 10 décembre 2026. Le prénom, le nom et
             l'année de naissance doivent correspondre à la personne qui utilisera le billet. Un contrôle
             est effectué à l'entrée.
+          </p>
+          <p id="degriffe-note" class="hidden text-sm text-[#E8C76A]/80 font-light leading-relaxed max-w-xl mx-auto">
+            Vos places sont dégriffées : confort ou visibilité moindre. Le placement vous sera indiqué à l'entrée.
           </p>
           <p id="order-info" class="text-base text-white/60 font-light"></p>
         </div>
@@ -67,7 +70,7 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
     }
 
     function billetField(index, type, prix) {
-      const typeLabel = { 'plein tarif': 'Plein tarif', 'tarif réduit': 'Tarif réduit', 'invitation': 'Invitation', 'custom': 'Prix custom' }[type] || type;
+      const typeLabel = { 'plein tarif': 'Plein tarif', 'tarif réduit': 'Tarif réduit', 'invitation': 'Invitation', 'custom': 'Prix custom', 'dégriffé': 'Dégriffé (confort/visibilité moindre)' }[type] || type;
       return `
         <div class="p-6 rounded-2xl bg-white/[0.02] border border-white/10 space-y-4">
           <div class="flex items-center justify-between">
@@ -132,10 +135,15 @@ import PrinceLayout from '../../layouts/PrinceLayout.astro';
         if (billets.length === 0) {
           const counts = JSON.parse(meta.billet_types || '{}');
           for (const [type, n] of Object.entries(counts)) {
-            const prix = { 'plein tarif': 29, 'tarif réduit': 20, 'invitation': 0, 'custom': 0 }[type] || 0;
+            const prix = { 'plein tarif': 29, 'tarif réduit': 20, 'invitation': 0, 'custom': 0, 'dégriffé': 20 }[type] || 0;
             for (let i = 0; i < n; i++) billets.push({ type, prix, prix_avant: prix });
           }
         }
+
+        const hasReduit = billets.some((b) => b.type === 'tarif réduit');
+        const hasDegriffe = billets.some((b) => b.type === 'dégriffé');
+        document.getElementById('reduit-note').classList.toggle('hidden', !hasReduit);
+        document.getElementById('degriffe-note').classList.toggle('hidden', !hasDegriffe);
 
         const container = document.getElementById('billets-fields');
         container.innerHTML = billets.map((b, i) => billetField(i, b.type, b.prix)).join('');

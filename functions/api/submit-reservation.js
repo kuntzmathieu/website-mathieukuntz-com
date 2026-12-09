@@ -119,6 +119,7 @@ export async function onRequestPost({ request, env }) {
       nb_tarif_reduit: counts['tarif réduit'] || 0,
       nb_invitation: counts['invitation'] || 0,
       nb_custom: counts['custom'] || 0,
+      nb_degriffe: counts['dégriffé'] || 0,
       paiement: 'stripe',
       canal_vente: 'en ligne',
       source_vente: source,

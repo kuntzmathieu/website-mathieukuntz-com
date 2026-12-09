@@ -35,6 +35,7 @@ export async function onRequestPost({ request, env }) {
       nb_tarif_reduit: counts['tarif réduit'] || 0,
       nb_invitation: counts['invitation'] || 0,
       nb_custom: counts['custom'] || 0,
+      nb_degriffe: counts['dégriffé'] || 0,
       paiement: body.paiement || 'espèces',
       canal_vente: body.canal_vente || 'admin/tel',
       source_vente: body.source_vente || 'admin',

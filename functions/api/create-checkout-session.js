@@ -1,102 +1,44 @@
-import { stripeRequest, nocodbGet, nocodbPost, jsonResponse, errorResponse } from './_lib.js';
+import { stripeRequest, jsonResponse, errorResponse } from './_lib.js';
 import { sendMetaEvent, buildUserData } from './_meta.js';
+
+const PRIX_DEGRIFFE = 20;
 
 export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
+    const degriffeQt = Math.max(0, parseInt(body.degriffe) || 0);
     const pleinQt = Math.max(0, parseInt(body.plein_tarif) || 0);
     const reduitQt = Math.max(0, parseInt(body.tarif_reduit) || 0);
-    const promoCode = (body.code_promo || '').trim().toUpperCase();
     const sourceRaw = String(body.source || '').toLowerCase();
     const source = ['affiche', 'affiche_concorde', 'affiche_uni', 'meta', 'email', 'partenaire', 'direct', 'invitation', 'admin'].includes(sourceRaw) ? sourceRaw : 'direct';
 
-    if (pleinQt === 0 && reduitQt === 0) {
-      return errorResponse('Sélectionnez au moins une place', 400);
+    if (pleinQt > 0 || reduitQt > 0) {
+      return errorResponse('Le spectacle est complet. Seules les places dégriffées restent disponibles.', 400);
     }
-
-    const tarifsData = await nocodbGet(env, env.NOCODB_TABLE_TARIFS);
-    const list = tarifsData.list || [];
-    const prixPlein = (list.find(r => r.nom === 'plein tarif') || {}).prix_en_ligne || 29;
-    const prixReduit = (list.find(r => r.nom === 'tarif réduit') || {}).prix_en_ligne || 20;
-
-    let promo = null;
-    if (promoCode) {
-      const promoData = await nocodbGet(env, env.NOCODB_TABLE_PROMO, {
-        where: `(code,eq,${promoCode})`,
-      });
-      const p = (promoData.list || [])[0];
-      if (!p) return errorResponse('Code promo invalide', 400);
-      if (!p.actif) return errorResponse('Code promo inactif', 400);
-      if (p.date_expiration && new Date(p.date_expiration) < new Date()) {
-        return errorResponse('Code promo expiré', 400);
-      }
-      const nbBillets = pleinQt + reduitQt;
-      const billetsRestants = p.max_utilisations - (p.utilisations || 0);
-      if (p.max_utilisations && nbBillets > billetsRestants) {
-        if (billetsRestants <= 0) return errorResponse('Code promo épuisé', 400);
-        return errorResponse(`Il ne reste que ${billetsRestants} place${billetsRestants > 1 ? 's' : ''} avec ce code promo`, 400);
-      }
-      promo = p;
-      if (p.type_reduction === 'prix_fixe' && Number(p.valeur) === 0) {
-        return errorResponse(`Cette invitation doit être utilisée via /prince/invitation?code=${encodeURIComponent(promoCode)}`, 400);
-      }
+    if (degriffeQt === 0) {
+      return errorResponse('Sélectionnez au moins une place dégriffée', 400);
+    }
+    if (degriffeQt > 10) {
+      return errorResponse('Maximum 10 places dégriffées par commande', 400);
     }
 
     const lineItems = [];
-    let montantAvantRemise = 0;
-    let montantTotal = 0;
     const billetsPreview = [];
 
-    for (let i = 0; i < pleinQt; i++) {
-      const li = computeLineItem('plein tarif', prixPlein, promo);
-      montantAvantRemise += prixPlein;
-      montantTotal += li.prix;
-      billetsPreview.push(li);
-      if (li.prix > 0) {
-        if (li.prix !== prixPlein) {
-          lineItems.push({
-            price_data: {
-              currency: 'chf',
-              product_data: { name: 'Plein tarif' },
-              unit_amount: Math.round(li.prix * 100),
-            },
-            quantity: 1,
-          });
-        } else {
-          lineItems.push({ price: env.STRIPE_PRICE_PLEIN_ONLINE, quantity: 1 });
-        }
-      }
-    }
-    for (let i = 0; i < reduitQt; i++) {
-      const li = computeLineItem('tarif réduit', prixReduit, promo);
-      montantAvantRemise += prixReduit;
-      montantTotal += li.prix;
-      billetsPreview.push(li);
-      if (li.prix > 0) {
-        if (li.prix !== prixReduit) {
-          lineItems.push({
-            price_data: {
-              currency: 'chf',
-              product_data: { name: 'Tarif réduit' },
-              unit_amount: Math.round(li.prix * 100),
-            },
-            quantity: 1,
-          });
-        } else {
-          lineItems.push({ price: env.STRIPE_PRICE_REDUIT_ONLINE, quantity: 1 });
-        }
-      }
+    for (let i = 0; i < degriffeQt; i++) {
+      lineItems.push({
+        price_data: {
+          currency: 'chf',
+          product_data: { name: 'Place dégriffée (confort/visibilité moindre)' },
+          unit_amount: PRIX_DEGRIFFE * 100,
+        },
+        quantity: 1,
+      });
+      billetsPreview.push({ type: 'dégriffé', prix: PRIX_DEGRIFFE, prix_avant: PRIX_DEGRIFFE });
     }
 
-    if (montantTotal === 0) {
-      const invitationUrl = `/prince/invitation${promoCode ? `?code=${encodeURIComponent(promoCode)}` : ''}`;
-      return errorResponse(`Un checkout gratuit n'est pas possible. Utilisez le formulaire d'invitation : ${invitationUrl}`, 400);
-    }
-
-    const counts = billetsPreview.reduce((acc, b) => {
-      acc[b.type] = (acc[b.type] || 0) + 1;
-      return acc;
-    }, {});
+    const montantTotal = degriffeQt * PRIX_DEGRIFFE;
+    const counts = { 'dégriffé': degriffeQt };
 
     const origin = new URL(request.url).origin;
     const eventSourceUrl = (request.headers.get('referer') || `${origin}/prince`).slice(0, 500);
@@ -107,11 +49,12 @@ export async function onRequestPost({ request, env }) {
       'ui_mode': 'embedded',
       'line_items': lineItems,
       'redirect_on_completion': 'never',
-      'metadata[plein_tarif]': String(pleinQt),
-      'metadata[tarif_reduit]': String(reduitQt),
-      'metadata[montant_avant]': String(montantAvantRemise),
+      'metadata[plein_tarif]': '0',
+      'metadata[tarif_reduit]': '0',
+      'metadata[degriffe]': String(degriffeQt),
+      'metadata[montant_avant]': String(montantTotal),
       'metadata[montant_total]': String(montantTotal),
-      'metadata[code_promo]': promoCode || '',
+      'metadata[code_promo]': '',
       'metadata[source]': source,
       'metadata[billet_types]': JSON.stringify(counts),
       'metadata[billets_detail]': JSON.stringify(billetsPreview.map(b => ({ type: b.type, prix: b.prix, prix_avant: b.prix_avant }))),
@@ -133,17 +76,17 @@ export async function onRequestPost({ request, env }) {
       custom_data: {
         currency: 'CHF',
         value: montantTotal,
-        content_name: 'PRINCE',
+        content_name: 'PRINCE - dégriffé',
         content_type: 'product',
-        content_ids: ['PRINCE-GE2026'],
-        num_items: pleinQt + reduitQt,
+        content_ids: ['PRINCE-GE2026-DEGRIFFE'],
+        num_items: degriffeQt,
       },
     });
 
     return jsonResponse({
       clientSecret: session.client_secret,
       session_id: session.id,
-      montant_avant_remise: montantAvantRemise,
+      montant_avant_remise: montantTotal,
       montant_total: montantTotal,
       billets: billetsPreview,
       event_id: eventId,
@@ -151,22 +94,6 @@ export async function onRequestPost({ request, env }) {
   } catch (err) {
     return errorResponse(err.message, 500);
   }
-}
-
-function computeLineItem(typeBase, prixBase, promo) {
-  if (!promo) return { type: typeBase, prix: prixBase, prix_avant: prixBase };
-  if (promo.cible !== 'tous' && promo.cible !== (typeBase === 'plein tarif' ? 'plein_tarif' : 'tarif_reduit')) {
-    return { type: typeBase, prix: prixBase, prix_avant: prixBase };
-  }
-  if (promo.type_reduction === 'prix_fixe') {
-    if (Number(promo.valeur) === 0) return { type: 'invitation', prix: 0, prix_avant: prixBase };
-    return { type: 'custom', prix: Number(promo.valeur), prix_avant: prixBase };
-  }
-  let prix = prixBase;
-  if (promo.type_reduction === 'pourcentage') prix = prixBase * (1 - promo.valeur / 100);
-  else if (promo.type_reduction === 'montant_fixe') prix = prixBase - promo.valeur;
-  prix = Math.max(0, Math.round(prix * 100) / 100);
-  return { type: typeBase, prix, prix_avant: prixBase };
 }
 
 function sanitizeFbc(fbc, fbclid) {
