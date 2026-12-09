@@ -75,8 +75,15 @@ const href = '/prince/feedback?src=site_popup&detail=home_popup&entry=home';
       try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch (e) {}
     }
 
-    if (Date.now() >= LIVE_AT && !dismissed()) {
+    if (Date.now() >= LIVE_AT) {
       setTimeout(open, 1400);
+    } else {
+      const timer = setInterval(function () {
+        if (Date.now() >= LIVE_AT) {
+          clearInterval(timer);
+          setTimeout(open, 1400);
+        }
+      }, 30000);
     }
 
     const closeBtn = popup.querySelector('[data-feedback-popup-close]');
